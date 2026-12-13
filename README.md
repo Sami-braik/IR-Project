@@ -18,3 +18,18 @@ use the text in the TEXT element when BODY is absent.
 Article 17192 has an invalid publication time. The parser preserves its
 publication day, uses midnight as a fallback, and logs a warning.
 
+
+## Task 2 — spaCy Date Extraction
+
+### Install
+
+```bash
+pip install spacy
+python -m spacy download en_core_web_sm
+```
+
+### Run
+
+```bash
+python spacy_extract.py
+```

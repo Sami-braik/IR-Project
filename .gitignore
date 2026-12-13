@@ -2,3 +2,5 @@
 __pycache__/
 data/reuters/
 data/reuters_parsed.jsonl
+data/reuters_spacy.jsonl
+data/reuters_spacy_no_dates.jsonl
