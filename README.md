@@ -25,7 +25,8 @@ publication day, uses midnight as a fallback, and logs a warning.
 
 ```bash
 pip install spacy
-python -m spacy download en_core_web_sm
+python -m pip install spacy-transformers
+python -m spacy download en_core_web_trf
 ```
 
 ### Run
