@@ -17,9 +17,9 @@ import spacy
 INPUT = Path("data/reuters_parsed.jsonl")
 OUTPUT = Path("data/reuters_spacy.jsonl")
 OUTPUT_NO_DATES = Path("data/reuters_spacy_no_dates.jsonl")
-BATCH = 64
+BATCH = 16
 
-nlp = spacy.load("en_core_web_sm", disable=["parser", "lemmatizer"])   # NER only needs the rest
+nlp = spacy.load("en_core_web_trf", disable=["parser", "lemmatizer"])   # NER only needs the rest
 
 # --------------------------------------------------------------------------- regex patterns
 # A month may end with "." only when a digit follows ("Mar. 5"), never at sentence end.
