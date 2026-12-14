@@ -19,18 +19,23 @@ Article 17192 has an invalid publication time. The parser preserves its
 publication day, uses midnight as a fallback, and logs a warning.
 
 
-## Task 2 — spaCy Date Extraction
+## Task 2: Date Extraction Roadmap
 
-### Install
+1. **Install**
+   ```bash
+   pip install spacy dateparser
+   python -m pip install spacy-transformers
+   python -m spacy download en_core_web_trf
+   ```
 
-```bash
-pip install spacy
-python -m pip install spacy-transformers
-python -m spacy download en_core_web_trf
-```
+2. **Extract dates**
+   ```bash
+   python temporal_extract.py
+   ```
+   Reads `data/reuters_parsed.jsonl` and writes `data/reuters_spacy.jsonl` (articles with dates) and `data/reuters_spacy_no_dates.jsonl` (articles without).
 
-### Run
-
-```bash
-python spacy_extract.py
-```
+3. **Find wrong dates**
+   ```bash
+   python wrong_dates.py data/reuters_spacy.jsonl data/reuters_spacy_no_dates.jsonl
+   ```
+   Writes impossible dates (e.g. "September 31") to `data/wrong_dates.jsonl`.
