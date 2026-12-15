@@ -1,4 +1,57 @@
-.venv/
+
+# ==============================
+# Python
+# ==============================
 __pycache__/
-data/reuters/
-data/reuters_parsed.jsonl
+*.py[cod]
+*.pyo
+*.pyd
+*.so
+
+# ==============================
+# Virtual Environments
+# ==============================
+.venv/
+venv/
+env/
+
+# ==============================
+# Environment Variables
+# ==============================
+.env
+.env.*
+!.env.example
+
+# ==============================
+# GeoNames Source Data
+# ==============================
+data/allCountries/*
+!data/allCountries/.gitkeep
+
+data/geonames/*
+!data/geonames/.gitkeep
+
+# ==============================
+# Reuters Dataset
+# ==============================
+*.sgm
+*.sgm.*
+
+# ==============================
+# Generated Database Files
+# ==============================
+*.db
+*.sqlite
+*.sqlite3
+
+# ==============================
+# Generated Output
+# ==============================
+output/*
+!output/.gitkeep
+
+*.log
+
+.idea/
+.vscode/
+
