@@ -18,24 +18,31 @@ use the text in the TEXT element when BODY is absent.
 Article 17192 has an invalid publication time. The parser preserves its
 publication day, uses midnight as a fallback, and logs a warning.
 
+## Date Extraction Setup
 
-## Task 2: Date Extraction Roadmap
+### 1. Install Dependencies
 
-1. **Install**
-   ```bash
-   pip install spacy dateparser
-   python -m pip install spacy-transformers
-   python -m spacy download en_core_web_trf
-   ```
+```bash
+python -m pip install -r requirements.txt
+python -m pip install spacy dateparser python-dateutil
+python -m spacy download en_core_web_sm
+```
 
-2. **Extract dates**
-   ```bash
-   python temporal_extract.py
-   ```
-   Reads `data/reuters_parsed.jsonl` and writes `data/reuters_spacy.jsonl` (articles with dates) and `data/reuters_spacy_no_dates.jsonl` (articles without).
+### 2. Run Date Extraction
 
-3. **Find wrong dates**
-   ```bash
-   python wrong_dates.py data/reuters_spacy.jsonl data/reuters_spacy_no_dates.jsonl
-   ```
-   Writes impossible dates (e.g. "September 31") to `data/wrong_dates.jsonl`.
+```bash
+python temporal_extraction.py
+```
+
+Reads `data/reuters_parsed.jsonl` and generates:
+
+- `data/experiment_spacy_reuters.jsonl` – Articles with detected dates.
+- `data/experiment_spacy_reuters_no_dates.jsonl` – Articles without detected dates.
+
+### 3. Validate Dates
+
+```bash
+python wrong_dates.py data\experiment_spacy_reuters.jsonl data\experiment_spacy_reuters_no_dates.jsonl
+```
+
+Saves invalid or impossible dates to `data/wrong_dates.jsonl`.
