@@ -45,7 +45,7 @@ def parse_article(block):
 
     content = read_text(article, "body")
     text_element = article.find("text")
-    if not content and text_element is not None and text_element.get("type") == "UNPROC":
+    if not content and text_element is not None and (text_element.get("type") or "").lower() == "unproc":
         content = read_text(article, "text")
 
     byline = read_text(article, "author").split(",", 1)[0]

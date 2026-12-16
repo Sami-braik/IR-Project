@@ -7,6 +7,7 @@ from app.services.centroid_service import CentroidService
 from app.services.locations_geocoder import LocationsGeoCoder
 from app.services.geopoint_service import GeopointService
 from app.services.nlp_service import NLPService
+from app.services.temporal_service import TemporalService 
 
 
 def build_processor() -> LocalBatchProcessor:
@@ -14,7 +15,9 @@ def build_processor() -> LocalBatchProcessor:
     geocoder = LocationsGeoCoder()
     centroid = CentroidService(settings.countries_geojson_path)
     geopoint_service = GeopointService(nlp, geocoder, centroid)
-    return LocalBatchProcessor(geopoint_service)
+    temporal_service = TemporalService()                      # 2. create it
+    return LocalBatchProcessor(geopoint_service, temporal_service)
+    
 
 
 def main() -> None:
