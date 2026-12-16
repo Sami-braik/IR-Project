@@ -15,6 +15,26 @@ Article 17192 has an invalid publication time. The parser preserves its publicat
 
 ---
 
+## Task 2 — Temporal Expression Extraction
+
+Finds dates and periods in each article's title and body (spaCy `DATE` entities plus regex patterns) and normalizes them to ISO values, relative to the article's publication date.
+
+```bash
+uv add dateparser python-dateutil beautifulsoup4
+uv run python -m spacy download en_core_web_sm
+```
+
+```python
+from app.services.temporal_service import TemporalService
+
+TemporalService().extract("Exports fell last month, said on Feb 26.", "1987-03-10")
+# "last month" -> "1987-02"   |   "Feb 26" -> "1987-02-26"
+```
+
+Values are `"1987-02-26"` (day), `"1987-02"` (month), `"1987"` (year), `[start, end]` (range) or `null` (unresolved).
+
+Inside the full pipeline (Task 3), each record in `processed_articles.jsonl` gets `reference_date`, `temporal_status` and `temporal_expressions`.
+
 ## Task 3 — Smart Spatio-Temporal Document Retrieval
 
 A Python-based project for processing Reuters news articles and extracting geographical information to support spatio-temporal document retrieval.
