@@ -48,14 +48,18 @@ REGEX_PATTERNS = [
     ("regex_fiscal",
      rf"\b(?:fiscal|fy|calendar)[- ]?(?:year[- ]?)?(?:{YR}|\d\d)(?:[/-]\d\d(?:\d\d)?)?\b"),
     ("regex_fiscal_relative", r"\b(?:current|this|last|next|coming)\s+fiscal\s+year\b"),
+    # NEW: "last week of March 1987", "first week of Feb", "the 2nd week of June 1987"
+    ("regex_week_of_month",
+     rf"\b(?:the\s+)?(?:first|1st|second|2nd|third|3rd|fourth|4th|last)\s+week\s+of\s+{MONTHS}(?:,?\s+{YR})?"),
     ("regex_last_n_of_month",
      rf"\b(?:last|past|first|previous|next)\s+\d+\s+(?:days?|weeks?|months?)\s+of\s+{MONTHS}\b"),
     ("regex_year_end",   r"\b(?:fiscal\s+)?year[- ]?end\b"),
     ("regex_prior_year",
      r"\b(?:(?:the\s+)?(?:prior|previous)[- ]year|(?:a\s+)?(?:year|month|week|quarter)[- ](?:earlier|ago))\b"),
+    # CHANGED: "week" is not matched when "of <month>" follows (handled by regex_week_of_month)
     ("regex_relative",
      rf"\b(?:last|next|this|current|past|coming|previous|latest)\s+"
-     rf"(?:week(?:end)?|month|year|quarter|{SEASONS}|{WEEKDAYS}|(?!may\b){MONTHS})\b"),
+     rf"(?:week(?!\s+of\s+{MONTHS})|weekend|month|year|quarter|{SEASONS}|{WEEKDAYS}|(?!may\b){MONTHS})\b"),
     ("regex_partial_period",
      rf"\b(?:(?:early|late|mid)[- ]?|end-)(?:{MONTHS}|{SEASONS}|{YR}|year)\b"),
     ("regex_season_context", rf"\b(?:in|during|through|throughout|by)\s+(?:the\s+)?{SEASONS}\b"),
@@ -80,6 +84,8 @@ TABLE_NOISE_RE = re.compile(r"(?:jan|feb|mar|apr|may|jun|jul|aug|sep|oct|nov|dec
 SPACY_NOISE_RE = re.compile(r"now|currently|recently|\d{1,2}|\d{1,2}/\d{1,2}|"
                             r"\d+[- ](?:hour|hr|mo|mth|min|minute|second|sec)s?", re.I)
 TIME_KEEP_RE = re.compile(r"\b(?:today|tonight|yesterday|tomorrow|last night|this (?:morning|afternoon|evening))\b", re.I)
+# NEW: text that follows a spaCy "last week" span when it really means "last week of <month>"
+OF_MONTH_RE = re.compile(rf"\s+of\s+{MONTHS}", re.I)
 
 
 # ----------------------------------------------------------------------------- extraction
@@ -90,6 +96,10 @@ def normalize_caps(text):
 def spacy_spans(doc):
     for ent in doc.ents:
         t = ent.text.strip()
+        # NEW: "last week" + "of March" belongs to regex_week_of_month, not to a relative "last week"
+        if ent.label_ == "DATE" and re.search(r"\bweek$", t, re.I) \
+                and OF_MONTH_RE.match(doc.text[ent.end_char:]):
+            continue
         if ent.label_ == "DATE" and not FREQUENCY_RE.match(t) and not TABLE_NOISE_RE.fullmatch(t) \
                 and not SPACY_NOISE_RE.fullmatch(t):
             yield ent.start_char, ent.end_char, "spacy_date"
@@ -199,6 +209,14 @@ def resolve(span, text, ref):
     own = re.search(r"(?:19|20)\d\d", s)
     y = int(own.group()) if own else int(after[1]) if after else ref.year
 
+    # NEW: "last week of March 1987" -> 1987-03-25..1987-03-31 (first=1-7, second=8-14, third=15-21,
+    # fourth=22-28, last = final 7 days of the month). Must stay before the generic branches below.
+    if m := re.fullmatch(rf"(first|1st|second|2nd|third|3rd|fourth|4th|last)\s+week\s+of\s+{MON}(?:,?\s*{YR})?", s):
+        mm = M[m[2]]
+        ld = calendar.monthrange(y, mm)[1]
+        k = ld - 6 if m[1] == "last" else 1 + 7 * (ORD[m[1]] - 1)
+        return iso(D(y, mm, k), D(y, mm, min(k + 6, ld)))
+
     if m := re.fullmatch(rf"(?:(1st|2nd|3rd|4th|first|second|third|fourth)[- ](?:qtr|quarter))\s+{MON}\s+(\d{{1,2}})", s):
         d = D(y, M[m[2]], int(m[3]))
         if d > ref and not own and not after:
@@ -305,14 +323,19 @@ def resolve(span, text, ref):
 
 
 def add_values(dates, text, ref_str):
-    """Attach a normalized "value" to each span dict (None if unresolved)."""
+    """Attach a normalized "value" to each span dict (None if unresolved).
+    Without a reference date, only expressions that name their own year are resolved."""
     try:
         ref = dt.date.fromisoformat(ref_str)
     except (TypeError, ValueError):
         ref = None
     for sp in dates:
         try:
-            sp["value"] = resolve(sp, text, ref) if ref else None
+            sp["value"] = resolve(sp, text, ref or dt.date(1987, 1, 1))
+            if ref is None:
+                if not re.search(r"(?:19|20)\d\d", sp["text"]):
+                    sp["value"] = None
+                continue
             next_year = re.match(r"\s*(?:of\s+|,\s*)?(?:19|20)\d\d", text[sp["end"]:sp["end"] + 20])
             if sp["value"] is not None and not re.search(r"(?:19|20)\d\d|/", sp["text"]) and not next_year:
                 first = sp["value"][0] if isinstance(sp["value"], list) else sp["value"]
