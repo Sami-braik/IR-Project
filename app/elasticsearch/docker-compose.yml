@@ -1,0 +1,84 @@
+name: ir-elastic-stack
+
+services:
+  elasticsearch:
+    image: docker.elastic.co/elasticsearch/elasticsearch:${STACK_VERSION}
+
+    environment:
+      - discovery.type=single-node
+      - ELASTIC_PASSWORD=${ELASTIC_PASSWORD}
+      - xpack.security.enabled=true
+      - xpack.security.http.ssl.enabled=false
+      - xpack.security.autoconfiguration.enabled=false
+
+    ports:
+      - "127.0.0.1:${ES_PORT}:9200"
+
+    volumes:
+      - esdata:/usr/share/elasticsearch/data
+
+    mem_limit: 2g
+
+    healthcheck:
+      test:
+        - CMD-SHELL
+        - 'curl -fsS -u "elastic:$$ELASTIC_PASSWORD" "http://localhost:9200/_cluster/health?wait_for_status=yellow&timeout=5s" > /dev/null'
+      interval: 10s
+      timeout: 7s
+      retries: 30
+      start_period: 30s
+
+  setup:
+    image: docker.elastic.co/elasticsearch/elasticsearch:${STACK_VERSION}
+
+    depends_on:
+      elasticsearch:
+        condition: service_healthy
+
+    environment:
+      - ELASTIC_PASSWORD=${ELASTIC_PASSWORD}
+      - KIBANA_PASSWORD=${KIBANA_PASSWORD}
+
+    entrypoint: ["/bin/bash", "-ec"]
+
+    command:
+      - |
+        echo "Setting kibana_system password..."
+
+        curl -fsS -X POST \
+          -u "elastic:$$ELASTIC_PASSWORD" \
+          -H "Content-Type: application/json" \
+          http://elasticsearch:9200/_security/user/kibana_system/_password \
+          -d "{\"password\":\"$$KIBANA_PASSWORD\"}"
+
+        echo "Kibana password configured successfully."
+
+  kibana:
+    image: docker.elastic.co/kibana/kibana:${STACK_VERSION}
+
+    depends_on:
+      setup:
+        condition: service_completed_successfully
+
+    environment:
+      SERVER_HOST: "0.0.0.0"
+      ELASTICSEARCH_HOSTS: '["http://elasticsearch:9200"]'
+      ELASTICSEARCH_USERNAME: kibana_system
+      ELASTICSEARCH_PASSWORD: ${KIBANA_PASSWORD}
+
+    ports:
+      - "127.0.0.1:${KIBANA_PORT}:5601"
+
+    mem_limit: 2g
+
+    healthcheck:
+      test:
+        - CMD-SHELL
+        - "curl -fsS http://localhost:5601/login > /dev/null"
+      interval: 10s
+      timeout: 10s
+      retries: 30
+      start_period: 60s
+
+volumes:
+  esdata:
