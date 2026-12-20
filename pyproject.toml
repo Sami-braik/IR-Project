@@ -19,6 +19,7 @@ dependencies = [
     "python-dateutil>=3.0.0",
     "elasticsearch>=9,<10",
     "python-dotenv>=1.2.4",
+    "sentence-transformers>=6.3.0",
 ]
 
 [dependency-groups]

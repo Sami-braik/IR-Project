@@ -295,3 +295,65 @@ The coordinates above are illustrative.
 ### License
 
 Add the license applicable to your own project code and ensure that the licenses and usage terms of external datasets are respected.
+
+
+## elasticsearch and bulk indexing
+## Task 5b: Elasticsearch indexing
+
+Run from the project root in PowerShell. Docker Desktop must be running, and `output/processed_articles.jsonl` must exist (from `process_dataset.py`).
+
+Dependencies: `sentence-transformers`, `elasticsearch` (same major version as `STACK_VERSION`), `python-dotenv`.
+```powershell
+uv add sentence-transformers
+```
+
+### 1. Configure and start Elasticsearch
+
+Create `app/elasticsearch/.env` (copy `.env.example`). Use letters and digits only, and do not commit it.
+
+```dotenv
+STACK_VERSION=9.6.0
+ELASTIC_PASSWORD=choose_a_password
+KIBANA_PASSWORD=choose_another_password
+ES_PORT=9200
+KIBANA_PORT=5601
+```
+
+```powershell
+cd app\elasticsearch
+docker compose up -d
+docker compose ps          # wait until elasticsearch is "healthy"
+cd ..\..
+```
+
+### 2. Compute the embeddings
+
+Embeds title + content with `all-MiniLM-L6-v2` (384 dimensions). Output: `output/article_vectors.jsonl`.
+
+```powershell
+uv run python scripts/embed_articles.py
+```
+
+### 3. Create the index
+
+Creates `reuters_v1` with the mapping and analyzers. Run it once.
+
+```powershell
+uv run python scripts/create_index.py
+```
+
+### 4. Bulk index the articles
+
+Loads the articles and vectors. Safe to run again: each article keeps its `article_id` as `_id`, so articles are overwritten, not duplicated.
+
+```powershell
+uv run python scripts/bulk_indexing.py
+```
+
+Check the count:
+
+```powershell
+curl.exe -u elastic:YOUR_PASSWORD http://localhost:9200/reuters_v1/_count
+```
+
+Stop with `docker compose stop` (keeps the data). Do not use `docker compose down -v`, which deletes it.
