@@ -2,7 +2,7 @@ import json
 import logging
 from collections import Counter
 from pathlib import Path
-from app.services.article_parser import find_reuters_files, iter_reuters_blocks, parse_article
+from app.services.query.article_parser import find_reuters_files, iter_reuters_blocks, parse_article
 from app.services.geopoint_service import GeopointService
 from app.services.temporal_service import TemporalService  # NEW
 
