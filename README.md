@@ -346,6 +346,15 @@ uv run python scripts/create_index.py
 
 Loads the articles and vectors. Safe to run again: each article keeps its `article_id` as `_id`, so articles are overwritten, not duplicated.
 
+## I added a new pattern to the temporal extraction code 
+## so please run extraction again 
+
+
+```powershell
+uv run python scripts/process_dataset.py
+```
+
+## then
 ```powershell
 uv run python scripts/bulk_indexing.py
 ```
