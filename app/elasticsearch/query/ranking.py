@@ -7,11 +7,11 @@ Run from the project root:
 """
 import sys
 
-from app.services.query.localization import spatial_search
-from app.services.query.recency import temporal_search
-from app.services.query.lexical_relevance import bm25_search, client
-from app.services.query.semantic_relevance import semantic_search
-from app.services.query.query_parser import query_parser
+from app.elasticsearch.query.localization import spatial_search
+from app.elasticsearch.query.recency import temporal_search
+from app.elasticsearch.query.lexical_relevance import bm25_search, client
+from app.elasticsearch.query.semantic_relevance import semantic_search
+from app.elasticsearch.query.query_parser import query_parser
 
 # ------------------------------------------------------------------ settings
 INDEX = "reuters_v1"

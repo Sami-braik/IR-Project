@@ -9,3 +9,5 @@ app.include_router(articles_router, prefix="/api")
 @app.get("/health")
 def health():
     return {"status": "ok"}
+
+
