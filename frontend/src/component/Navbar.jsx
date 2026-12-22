@@ -1,7 +1,6 @@
-
-import { NavLink } from 'react-router-dom'
-import { Search, Globe2 } from 'lucide-react'
-import './Navbar.css'
+import { NavLink } from "react-router-dom";
+import { Search, Globe2, ChartLine } from "lucide-react";
+import "./Navbar.css";
 
 function Navbar() {
   return (
@@ -11,7 +10,9 @@ function Navbar() {
           <span className="brand-icon">
             <Globe2 size={22} />
           </span>
-          <span>Reuters<span className="brand-highlight">Search</span></span>
+          <span>
+            Reuters<span className="brand-highlight">Search</span>
+          </span>
         </NavLink>
 
         <div className="navbar-links">
@@ -19,7 +20,7 @@ function Navbar() {
             to="/"
             end
             className={({ isActive }) =>
-              `navbar-link ${isActive ? 'active' : ''}`
+              `navbar-link ${isActive ? "active" : ""}`
             }
           >
             <Search size={18} />
@@ -29,16 +30,26 @@ function Navbar() {
           <NavLink
             to="/georeferences"
             className={({ isActive }) =>
-              `navbar-link ${isActive ? 'active' : ''}`
+              `navbar-link ${isActive ? "active" : ""}`
             }
           >
             <Globe2 size={18} />
             <span>Georeferences</span>
           </NavLink>
+
+          <NavLink
+            to="/timeline"
+            className={({ isActive }) =>
+              `navbar-link ${isActive ? "active" : ""}`
+            }
+          >
+            <ChartLine size={18} />
+            <span>Documents over Time</span>
+          </NavLink>
         </div>
       </div>
     </nav>
-  )
+  );
 }
 
-export default Navbar
+export default Navbar;
