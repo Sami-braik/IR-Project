@@ -297,6 +297,71 @@ The coordinates above are illustrative.
 Add the license applicable to your own project code and ensure that the licenses and usage terms of external datasets are respected.
 
 
+## Task 5a — Title Autocomplete
+
+Provides real-time article title suggestions using Elasticsearch Edge N-Grams and fuzzy matching.
+
+### Features
+
+- Suggestions start after three characters.
+- Returns up to 10 unique article titles.
+- Supports partial and multi-word queries.
+- Handles spelling mistakes using `fuzziness: "AUTO"`.
+- Supports case-insensitive search.
+- Includes frontend integration with 300 ms debouncing and keyboard navigation.
+
+### Implementation
+
+The `title.autocomplete` sub-field uses two custom analyzers:
+
+| Analyzer | Purpose |
+|---|---|
+| `autocomplete_index` | Generates lowercase prefixes from 3 to 15 characters. |
+| `autocomplete_search` | Normalizes input and truncates tokens to 15 characters. |
+
+For example, `COCOA` generates `coc`, `coco`, and `cocoa` during indexing.
+
+The search strategy uses exact prefix matching first. If no results are found, a fuzzy match query is executed using `fuzziness: "AUTO"`.
+
+Duplicate suggestions are removed using field collapse on `title.keyword`.
+
+### Design Decision
+
+Edge N-Grams were selected over the Completion Suggester because they support prefix matching at any word position within article titles and reuse the existing index mapping.
+
+The trade-off is increased index size due to additional prefix tokens. Fuzzy fallback preserves exact-match relevance while supporting misspelled queries at the cost of an additional request when no exact matches are found.
+
+### API Endpoint
+
+```http
+GET /api/autocomplete?q=cocao
+```
+
+Example response (abbreviated):
+
+```json
+{
+  "query": "cocao",
+  "suggestions": [
+    "BAHIA COCOA REVIEW",
+    "COCOA BUFFER DIFFERENTIALS DETAILED",
+    "EC COMMISSIONER WELCOMES COCOA ACCORD"
+  ]
+}
+```
+
+### Manual Validation
+
+| Input | Results | Observation |
+|---|---:|---|
+| `co` | 0 | Below minimum length |
+| `coc` | 10 | BAHIA COCOA REVIEW ranked first |
+| `cocoa` | 10 | Relevant cocoa titles |
+| `cocao` | 10 | Same results as cocoa |
+| `opec oil` | 9 | Unique titles containing both terms |
+
+---
+
 ## elasticsearch and bulk indexing
 ## Task 5b: Elasticsearch indexing
 
