@@ -4,7 +4,9 @@ from fastapi import FastAPI, HTTPException
 from pydantic import BaseModel
 
 from app.api.routes.autocomplete import router as autocomplete_router
+from app.api.routes.georeferences import router as georeferences_router
 from app.elasticsearch.client import get_client
+from fastapi.middleware.cors import CORSMiddleware
 
 
 @asynccontextmanager
@@ -24,11 +26,23 @@ app = FastAPI(
     lifespan=lifespan,
 )
 
+app.add_middleware(
+    CORSMiddleware,
+    allow_origins=[
+        "http://127.0.0.1:5174",
+        "http://localhost:5174",
+    ],
+    allow_credentials=True,
+    allow_methods=["*"],
+    allow_headers=["*"],
+)
 
 app.include_router(
     autocomplete_router,
     prefix="/api",
 )
+
+app.include_router(georeferences_router)
 
 
 latest_result = None
