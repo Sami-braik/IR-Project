@@ -366,3 +366,26 @@ curl.exe -u elastic:YOUR_PASSWORD http://localhost:9200/reuters_v1/_count
 ```
 
 Stop with `docker compose stop` (keeps the data). Do not use `docker compose down -v`, which deletes it.
+
+
+## Running the application
+
+You need Python with the project dependencies installed, plus Node.js and npm.
+
+Run the backend and frontend in **separate terminals**, from the project root.
+
+### 1. Start the backend
+
+```powershell
+
+uv run uvicorn app.main:app --reload --host 127.0.0.1 --port 8000
+
+
+### start the frontend
+Set-Location frontend
+npm install
+npm run dev -- --host 127.0.0.1 --port 5174
+
+
+### Test this query
+coffee exports in Brazil, March 1987
