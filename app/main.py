@@ -1,11 +1,35 @@
+from contextlib import asynccontextmanager
+
 from fastapi import FastAPI, HTTPException
 from pydantic import BaseModel
 
-#from app.api.routes.articles import router as articles_router
-from app.core.config import settings
+from app.api.routes.autocomplete import router as autocomplete_router
+from app.elasticsearch.client import get_client
 
-app = FastAPI()
-#app.include_router(articles_router, prefix="/api")
+
+@asynccontextmanager
+async def lifespan(app: FastAPI):
+    app.state.es = get_client()
+
+    try:
+        yield
+    finally:
+        app.state.es.close()
+
+
+app = FastAPI(
+    title="Reuters Search Engine",
+    description="Information Retrieval Project",
+    version="1.0.0",
+    lifespan=lifespan,
+)
+
+
+app.include_router(
+    autocomplete_router,
+    prefix="/api",
+)
+
 
 latest_result = None
 
@@ -35,16 +59,24 @@ def post_query(body: QueryRequest):
     )
 
     topic, dates, geopoint = query_parser(body.query)
-    signals, _ = score_candidates(topic, dates, to_points(geopoint))
+
+    signals, _ = score_candidates(
+        topic,
+        dates,
+        to_points(geopoint),
+    )
+
     ranked = combine(signals, WEIGHT_SETS[CHOSEN])
 
     documents = []
+
     if ranked:
         response = client.mget(
             index=INDEX,
             ids=[article_id for article_id, _ in ranked],
             source_includes=["title", "date", "geopoint"],
         )
+
         documents = response["docs"]
 
     article_info = {
@@ -77,7 +109,10 @@ def post_query(body: QueryRequest):
                     for name, values in signals.items()
                 },
             }
-            for rank, (article_id, score) in enumerate(ranked, start=1)
+            for rank, (article_id, score) in enumerate(
+                ranked,
+                start=1,
+            )
         ],
     }
 
@@ -87,6 +122,9 @@ def post_query(body: QueryRequest):
 @app.get("/query")
 def get_query():
     if latest_result is None:
-        raise HTTPException(status_code=404, detail="No query has been submitted")
+        raise HTTPException(
+            status_code=404,
+            detail="No query has been submitted",
+        )
 
     return latest_result
