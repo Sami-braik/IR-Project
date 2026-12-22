@@ -5,6 +5,7 @@ from pydantic import BaseModel
 
 from app.api.routes.autocomplete import router as autocomplete_router
 from app.api.routes.georeferences import router as georeferences_router
+from app.api.routes.timeline import router as timeline_router
 from app.elasticsearch.client import get_client
 from fastapi.middleware.cors import CORSMiddleware
 
@@ -43,7 +44,7 @@ app.include_router(
 )
 
 app.include_router(georeferences_router)
-
+app.include_router(timeline_router)
 
 latest_result = None
 
