@@ -1,9 +1,33 @@
-from fastapi import FastAPI
-from app.api.routes.articles import router as articles_router
-from app.core.config import settings
+from contextlib import asynccontextmanager
 
-app = FastAPI()
-app.include_router(articles_router, prefix="/api")
+from fastapi import FastAPI
+
+from app.api.routes.autocomplete import router as autocomplete_router
+from app.elasticsearch.client import get_client
+
+
+@asynccontextmanager
+async def lifespan(app: FastAPI):
+    app.state.es = get_client()
+
+    try:
+        yield
+    finally:
+        app.state.es.close()
+
+
+app = FastAPI(
+    title="Reuters Search Engine",
+    description="Information Retrieval Project",
+    version="1.0.0",
+    lifespan=lifespan,
+)
+
+
+app.include_router(
+    autocomplete_router,
+    prefix="/api",
+)
 
 
 @app.get("/health")
